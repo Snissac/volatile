@@ -10,6 +10,7 @@ import com.volatilelib.mod.core.sim.GasRegistry;
 import com.volatilelib.mod.core.sim.GasSection;
 import com.volatilelib.mod.core.sim.GasWorld;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -137,7 +138,7 @@ public final class GasSources {
         if (blocks.length == 0 || burners.length == 0) {
             return blocks.length == 0 ? burners : blocks;
         }
-        GasSource[] both = java.util.Arrays.copyOf(blocks, blocks.length + burners.length);
+        GasSource[] both = Arrays.copyOf(blocks, blocks.length + burners.length);
         System.arraycopy(burners, 0, both, blocks.length, burners.length);
         return both;
     }

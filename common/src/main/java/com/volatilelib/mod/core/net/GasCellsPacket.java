@@ -3,6 +3,7 @@ package com.volatilelib.mod.core.net;
 import com.volatilelib.mod.core.client.ClientGasGrid;
 import com.volatilelib.mod.core.sim.GasSection;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
+import java.util.Arrays;
 import net.minecraft.network.FriendlyByteBuf;
 
 /** Sends the visible gases of some cells of a section. Cells without gas are cleared. */
@@ -73,8 +74,8 @@ public final class GasCellsPacket {
                 section.sx,
                 section.sy,
                 section.sz,
-                java.util.Arrays.copyOf(cells, filled),
-                java.util.Arrays.copyOf(counts, filled),
+                Arrays.copyOf(cells, filled),
+                Arrays.copyOf(counts, filled),
                 values.toShortArray());
     }
 

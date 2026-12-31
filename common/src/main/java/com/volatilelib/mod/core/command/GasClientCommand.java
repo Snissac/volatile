@@ -45,19 +45,15 @@ public class GasClientCommand {
                                     return feedback(ctx, "fogDistanceEnabled", GasProperties.fogDistanceEnabled);
                                 })))
                 .then(Commands.literal("opacityScale")
-                        .then(Commands.argument(
-                                        "value", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0f, 4f))
+                        .then(Commands.argument("value", FloatArgumentType.floatArg(0f, 4f))
                                 .executes(ctx -> {
-                                    GasProperties.opacityScale =
-                                            com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "value");
+                                    GasProperties.opacityScale = FloatArgumentType.getFloat(ctx, "value");
                                     return feedback(ctx, "opacityScale", GasProperties.opacityScale);
                                 })))
                 .then(Commands.literal("nauseaStrength")
-                        .then(Commands.argument(
-                                        "value", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0f, 1f))
+                        .then(Commands.argument("value", FloatArgumentType.floatArg(0f, 1f))
                                 .executes(ctx -> {
-                                    GasProperties.nauseaStrength =
-                                            com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "value");
+                                    GasProperties.nauseaStrength = FloatArgumentType.getFloat(ctx, "value");
                                     return feedback(ctx, "nauseaStrength", GasProperties.nauseaStrength);
                                 })))
                 .then(Commands.literal("cameraEffectsEnabled")

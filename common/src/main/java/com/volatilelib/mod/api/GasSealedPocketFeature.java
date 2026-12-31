@@ -2,10 +2,13 @@ package com.volatilelib.mod.api;
 
 import com.mojang.serialization.Codec;
 import com.volatilelib.mod.core.GasProperties;
+import com.volatilelib.mod.core.block.entity.GasBlockEntity;
 import com.volatilelib.mod.core.worldgen.GasPocketFeature;
 import com.volatilelib.mod.core.worldgen.WorldgenHash;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -113,9 +116,9 @@ public class GasSealedPocketFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
 
-        java.util.Set<BlockPos> inside = new java.util.HashSet<>(interior);
+        Set<BlockPos> inside = new HashSet<>(interior);
         List<BlockPos> toClose = new ArrayList<>();
-        java.util.Set<BlockPos> shell = new java.util.HashSet<>();
+        Set<BlockPos> shell = new HashSet<>();
         for (BlockPos pos : interior) {
             if (!canReplace(level, pos)) {
                 return false;
@@ -147,8 +150,7 @@ public class GasSealedPocketFeature extends Feature<NoneFeatureConfiguration> {
         int pressure = range.pick(random);
         for (BlockPos pos : interior) {
             level.setBlock(pos, gas.defaultBlockState(), Block.UPDATE_CLIENTS);
-            com.volatilelib.mod.core.block.entity.GasBlockEntity entity =
-                    com.volatilelib.mod.core.block.entity.GasBlockEntity.find(level, pos);
+            GasBlockEntity entity = GasBlockEntity.find(level, pos);
             if (entity != null) {
                 entity.setAmount(pressure);
             }

@@ -1,8 +1,10 @@
 package com.volatilelib.mod.core.worldgen;
 
 import com.mojang.serialization.Codec;
+import com.volatilelib.mod.api.RegisteredGas;
 import com.volatilelib.mod.core.GasProperties;
 import com.volatilelib.mod.core.mc.GasSpawner;
+import java.util.ArrayDeque;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -50,7 +52,7 @@ public class GasGeodeFeature extends Feature<NoneFeatureConfiguration> {
         int max = Math.max(min, GasProperties.geodeMaxAmount);
         int amount = min + random.nextInt(max - min + 1);
 
-        com.volatilelib.mod.api.RegisteredGas gas = GasPocketFeature.pick(level, origin, random, true);
+        RegisteredGas gas = GasPocketFeature.pick(level, origin, random, true);
         if (gas == null) {
             return false;
         }
@@ -71,7 +73,7 @@ public class GasGeodeFeature extends Feature<NoneFeatureConfiguration> {
      * open.
      */
     private static long geodeAnchor(WorldGenLevel level, BlockPos origin) {
-        java.util.ArrayDeque<BlockPos> frontier = new java.util.ArrayDeque<>();
+        ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
         it.unimi.dsi.fastutil.longs.LongOpenHashSet visited = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         frontier.add(origin);
         visited.add(origin.asLong());

@@ -4,9 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.volatilelib.mod.core.GasProperties;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class GasSimTest {
@@ -18,9 +24,9 @@ class GasSimTest {
     private static class Box implements GasWorld {
         final int size;
         final Set<Long> extraSolid = new HashSet<>();
-        final java.util.Map<Long, Integer> ducts = new java.util.HashMap<>();
+        final Map<Long, Integer> ducts = new HashMap<>();
         boolean sky;
-        final java.util.List<Integer> leaks = new java.util.ArrayList<>();
+        final List<Integer> leaks = new ArrayList<>();
         final long[] lost = new long[4];
         int top = Integer.MAX_VALUE;
 
@@ -114,7 +120,7 @@ class GasSimTest {
     private final GasGrid grid = new GasGrid();
 
     /** Heat tests use a faster cooling. */
-    @org.junit.jupiter.api.AfterEach
+    @AfterEach
     void restoreCooling() {
         GasProperties.heatCoolingShift = 9;
     }
@@ -700,8 +706,7 @@ class GasSimTest {
         int[] still = blowWideCloud(0f);
         for (float wind : new float[] {1f, 3f}) {
             int[] blown = blowWideCloud(wind);
-            String seen = "wind " + wind + ": still " + java.util.Arrays.toString(still) + ", blown "
-                    + java.util.Arrays.toString(blown);
+            String seen = "wind " + wind + ": still " + Arrays.toString(still) + ", blown " + Arrays.toString(blown);
             System.out.println(seen);
             assertTrue(blown[0] < still[0] * 1.25, seen);
             assertTrue(blown[1] < still[1] * 1.5, seen);

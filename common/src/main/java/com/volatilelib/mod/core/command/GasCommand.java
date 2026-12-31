@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.volatilelib.mod.api.RegisteredGas;
 import com.volatilelib.mod.api.VolatileApi;
@@ -12,6 +13,8 @@ import com.volatilelib.mod.core.GasProperties;
 import com.volatilelib.mod.core.mc.GasSpawner;
 import com.volatilelib.mod.core.mc.GasStore;
 import com.volatilelib.mod.core.sim.GasSection;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -23,39 +26,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /** The {@code /volatile} command. */
-public class GasCommand {
+public final class GasCommand {
+    private GasCommand() {}
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("volatile")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("get").executes(GasCommand::sendCurrentValues))
                 .then(Commands.literal("set")
-                        .then(Commands.literal("maxAmount")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1))
-                                        .executes(ctx -> {
-                                            GasProperties.maxAmount = IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(ctx.getSource(), "maxAmount", GasProperties.maxAmount);
-                                        })))
-                        .then(Commands.literal("minAmount")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(0))
-                                        .executes(ctx -> {
-                                            GasProperties.minAmount = IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(ctx.getSource(), "minAmount", GasProperties.minAmount);
-                                        })))
-                        .then(Commands.literal("diffusionRate")
-                                .then(Commands.argument("value", FloatArgumentType.floatArg(0f, 5f))
-                                        .executes(ctx -> {
-                                            GasProperties.diffusionRate = FloatArgumentType.getFloat(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(), "diffusionRate", GasProperties.diffusionRate);
-                                        })))
-                        .then(Commands.literal("dissipationRate")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(0))
-                                        .executes(ctx -> {
-                                            GasProperties.dissipationRate =
-                                                    IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(), "dissipationRate", GasProperties.dissipationRate);
-                                        })))
+                        .then(intSetting("maxAmount", 1, Integer.MAX_VALUE, v -> GasProperties.maxAmount = v))
+                        .then(intSetting("minAmount", 0, Integer.MAX_VALUE, v -> GasProperties.minAmount = v))
+                        .then(floatSetting("diffusionRate", 0f, 5f, v -> GasProperties.diffusionRate = v))
+                        .then(intSetting(
+                                "dissipationRate", 0, Integer.MAX_VALUE, v -> GasProperties.dissipationRate = v))
                         .then(intSetting("openPocketRarity", 1, 100000, v -> GasProperties.openPocketRarity = v))
                         .then(intSetting("sealedPocketRarity", 1, 100000, v -> GasProperties.sealedPocketRarity = v))
                         .then(intSetting("sealedRadiusMin", 1, 15, v -> GasProperties.sealedRadiusMin = v))
@@ -77,116 +60,22 @@ public class GasCommand {
                         .then(intSetting("maxFeltHeat", 0, 3000, v -> GasProperties.maxFeltHeat = v))
                         .then(intSetting("asphyxiaMinPercent", 0, 100, v -> GasProperties.asphyxiaMinPercent = v))
                         .then(intSetting("nauseaMinPercent", 0, 100, v -> GasProperties.nauseaMinPercent = v))
-                        .then(Commands.literal("emissionEnabled")
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(ctx -> {
-                                            GasProperties.emissionEnabled = BoolArgumentType.getBool(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(), "emissionEnabled", GasProperties.emissionEnabled);
-                                        })))
-                        .then(Commands.literal("tickInterval")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1))
-                                        .executes(ctx -> {
-                                            GasProperties.tickInterval = IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(), "tickInterval", GasProperties.tickInterval);
-                                        })))
-                        .then(Commands.literal("particles")
-                                .then(Commands.argument("value", FloatArgumentType.floatArg(0f, 1f))
-                                        .executes(ctx -> {
-                                            GasProperties.particleIntensity = FloatArgumentType.getFloat(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(), "particles", GasProperties.particleIntensity);
-                                        })))
-                        .then(Commands.literal("worldGenEnabled")
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(ctx -> {
-                                            GasProperties.worldGenEnabled = BoolArgumentType.getBool(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(), "worldGenEnabled", GasProperties.worldGenEnabled);
-                                        })))
-                        .then(Commands.literal("worldGenMinAmount")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1))
-                                        .executes(ctx -> {
-                                            GasProperties.worldGenMinAmount =
-                                                    IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(),
-                                                    "worldGenMinAmount",
-                                                    GasProperties.worldGenMinAmount);
-                                        })))
-                        .then(Commands.literal("worldGenMaxAmount")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1))
-                                        .executes(ctx -> {
-                                            GasProperties.worldGenMaxAmount =
-                                                    IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(),
-                                                    "worldGenMaxAmount",
-                                                    GasProperties.worldGenMaxAmount);
-                                        })))
-                        .then(Commands.literal("drainRange")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 16))
-                                        .executes(ctx -> {
-                                            GasProperties.drainSearchRange =
-                                                    IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(), "drainRange", GasProperties.drainSearchRange);
-                                        })))
-                        .then(Commands.literal("mobEffectsEnabled")
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(ctx -> {
-                                            GasProperties.mobEffectsEnabled = BoolArgumentType.getBool(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(),
-                                                    "mobEffectsEnabled",
-                                                    GasProperties.mobEffectsEnabled);
-                                        })))
-                        .then(Commands.literal("evenSpreadEnabled")
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(ctx -> {
-                                            GasProperties.evenSpreadEnabled = BoolArgumentType.getBool(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(),
-                                                    "evenSpreadEnabled",
-                                                    GasProperties.evenSpreadEnabled);
-                                        })))
-                        .then(Commands.literal("proportionalSpreadEnabled")
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(ctx -> {
-                                            GasProperties.proportionalSpreadEnabled =
-                                                    BoolArgumentType.getBool(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(),
-                                                    "proportionalSpreadEnabled",
-                                                    GasProperties.proportionalSpreadEnabled);
-                                        })))
-                        .then(Commands.literal("stratificationEnabled")
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(ctx -> {
-                                            GasProperties.stratificationEnabled =
-                                                    BoolArgumentType.getBool(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(),
-                                                    "stratificationEnabled",
-                                                    GasProperties.stratificationEnabled);
-                                        })))
-                        .then(Commands.literal("volatility")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1, 6))
-                                        .executes(ctx -> {
-                                            GasProperties.volatility = IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(ctx.getSource(), "volatility", GasProperties.volatility);
-                                        })))
-                        .then(Commands.literal("explosionThreshold")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 1000))
-                                        .executes(ctx -> {
-                                            GasProperties.explosionThreshold =
-                                                    IntegerArgumentType.getInteger(ctx, "value");
-                                            return feedback(
-                                                    ctx.getSource(),
-                                                    "explosionThreshold",
-                                                    GasProperties.explosionThreshold);
-                                        }))))
+                        .then(boolSetting("emissionEnabled", v -> GasProperties.emissionEnabled = v))
+                        .then(intSetting("tickInterval", 1, Integer.MAX_VALUE, v -> GasProperties.tickInterval = v))
+                        .then(floatSetting("particles", 0f, 1f, v -> GasProperties.particleIntensity = v))
+                        .then(boolSetting("worldGenEnabled", v -> GasProperties.worldGenEnabled = v))
+                        .then(intSetting(
+                                "worldGenMinAmount", 1, Integer.MAX_VALUE, v -> GasProperties.worldGenMinAmount = v))
+                        .then(intSetting(
+                                "worldGenMaxAmount", 1, Integer.MAX_VALUE, v -> GasProperties.worldGenMaxAmount = v))
+                        .then(intSetting("drainRange", 0, 16, v -> GasProperties.drainSearchRange = v))
+                        .then(boolSetting("mobEffectsEnabled", v -> GasProperties.mobEffectsEnabled = v))
+                        .then(boolSetting("evenSpreadEnabled", v -> GasProperties.evenSpreadEnabled = v))
+                        .then(boolSetting(
+                                "proportionalSpreadEnabled", v -> GasProperties.proportionalSpreadEnabled = v))
+                        .then(boolSetting("stratificationEnabled", v -> GasProperties.stratificationEnabled = v))
+                        .then(intSetting("volatility", 1, 6, v -> GasProperties.volatility = v))
+                        .then(intSetting("explosionThreshold", 0, 1000, v -> GasProperties.explosionThreshold = v)))
                 .then(Commands.literal("spawn")
                         .then(Commands.argument("gas", ResourceLocationArgument.id())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
@@ -243,8 +132,8 @@ public class GasCommand {
         return 1;
     }
 
-    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> intSetting(
-            String name, int min, int max, java.util.function.IntConsumer apply) {
+    private static LiteralArgumentBuilder<CommandSourceStack> intSetting(
+            String name, int min, int max, IntConsumer apply) {
         return Commands.literal(name)
                 .then(Commands.argument("value", IntegerArgumentType.integer(min, max))
                         .executes(ctx -> {
@@ -254,8 +143,8 @@ public class GasCommand {
                         }));
     }
 
-    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> floatSetting(
-            String name, float min, float max, java.util.function.Consumer<Float> apply) {
+    private static LiteralArgumentBuilder<CommandSourceStack> floatSetting(
+            String name, float min, float max, Consumer<Float> apply) {
         return Commands.literal(name)
                 .then(Commands.argument("value", FloatArgumentType.floatArg(min, max))
                         .executes(ctx -> {
@@ -263,6 +152,15 @@ public class GasCommand {
                             apply.accept(value);
                             return feedback(ctx.getSource(), name, value);
                         }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> boolSetting(String name, Consumer<Boolean> apply) {
+        return Commands.literal(name)
+                .then(Commands.argument("value", BoolArgumentType.bool()).executes(ctx -> {
+                    boolean value = BoolArgumentType.getBool(ctx, "value");
+                    apply.accept(value);
+                    return feedback(ctx.getSource(), name, value);
+                }));
     }
 
     private static int feedback(CommandSourceStack source, String param, Object value) {
@@ -309,6 +207,4 @@ public class GasCommand {
                 true);
         return result.cellsFilled();
     }
-
-    private GasCommand() {}
 }

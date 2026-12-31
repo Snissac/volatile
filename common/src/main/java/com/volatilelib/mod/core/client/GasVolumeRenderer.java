@@ -5,6 +5,7 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.volatilelib.mod.api.GasLook;
 import com.volatilelib.mod.core.GasProperties;
 import com.volatilelib.mod.core.platform.ScreenQuad;
 import com.volatilelib.mod.core.sim.GasRegistry;
@@ -685,8 +686,7 @@ public final class GasVolumeRenderer {
     private static final ClientGasGrid.Cells[] NEIGHBOR_SECTIONS = new ClientGasGrid.Cells[6];
 
     private static void addGas(int value, float total) {
-        com.volatilelib.mod.api.GasLook look =
-                GasRegistry.behavior(ClientGasGrid.gasOf(value)).look();
+        GasLook look = GasRegistry.behavior(ClientGasGrid.gasOf(value)).look();
         if (look == null) {
             return;
         }
@@ -721,8 +721,7 @@ public final class GasVolumeRenderer {
     static float alphaOf(float density) {
         return density <= 1f
                 ? density * COMMON_ALPHA
-                : COMMON_ALPHA
-                        + (1f - COMMON_ALPHA) * (density - 1f) / (com.volatilelib.mod.api.GasLook.MAX_THICKNESS - 1f);
+                : COMMON_ALPHA + (1f - COMMON_ALPHA) * (density - 1f) / (GasLook.MAX_THICKNESS - 1f);
     }
 
     private static boolean writeVoxel(

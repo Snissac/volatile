@@ -4,6 +4,7 @@ import com.simibubi.create.content.kinetics.fan.AirCurrent;
 import com.volatilelib.mod.api.VolatileApi;
 import com.volatilelib.mod.core.GasProperties;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,7 +45,7 @@ public final class CreateFans {
             path.add(fan.relative(front, i));
         }
         if (!current.pushing) {
-            java.util.Collections.reverse(path);
+            Collections.reverse(path);
         }
         VolatileApi.push(level, path, puff);
     }

@@ -1,6 +1,7 @@
 package com.volatilelib.mod.core.mc;
 
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.IntBinaryOperator;
@@ -48,7 +49,7 @@ final class LowGround {
 
     private int lowest(int x, int z, int radius) {
         int[] low = new int[SKIP_LOWEST + 1];
-        java.util.Arrays.fill(low, UNKNOWN);
+        Arrays.fill(low, UNKNOWN);
         for (int ring = 1; ring <= RINGS; ring++) {
             for (int side = 0; side < DX.length; side++) {
                 // Shorter diagonals, so that the points form a circle

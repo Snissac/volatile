@@ -8,24 +8,31 @@ import com.volatilelib.mod.api.GasWhen;
 import com.volatilelib.mod.api.GasWind;
 import com.volatilelib.mod.api.VolatileApi;
 import com.volatilelib.mod.core.GasProperties;
+import com.volatilelib.mod.core.block.GasBlock;
 import com.volatilelib.mod.core.compat.CreateCompat;
 import com.volatilelib.mod.core.net.GasCellsPacket;
 import com.volatilelib.mod.core.net.GasNetwork;
 import com.volatilelib.mod.core.platform.Bodies;
 import com.volatilelib.mod.core.platform.Platform;
 import com.volatilelib.mod.core.registry.EngineBlocks;
+import com.volatilelib.mod.core.registry.EngineSounds;
 import com.volatilelib.mod.core.sim.GasGrid;
 import com.volatilelib.mod.core.sim.GasRegistry;
 import com.volatilelib.mod.core.sim.GasSection;
 import com.volatilelib.mod.core.sim.GasSim;
 import com.volatilelib.mod.core.sim.GasWorld;
+import com.volatilelib.mod.gas.IdList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -37,20 +44,33 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.AbstractCandleBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.RedstoneTorchBlock;
+import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Runs the simulation in a level. Handles block queries, saving and client updates. */
@@ -136,7 +156,7 @@ public final class GasStore implements GasWorld {
         cursor.set(x, y, z);
         BlockState state = chunk.getBlockState(cursor);
         // Gas blocks are replaced in the next tick. If they counted as solid, the gas already in the cell would be lost
-        if (state.isAir() || state.getBlock() instanceof com.volatilelib.mod.core.block.GasBlock) {
+        if (state.isAir() || state.getBlock() instanceof GasBlock) {
             return hulls.isWall(x, y, z) ? BLOCKED : AIR;
         }
         int duct = GasDucts.kind(state);
@@ -152,7 +172,7 @@ public final class GasStore implements GasWorld {
     /** Returns whether a block of a body stops gas. Ducts count as solid. */
     public static boolean closes(BlockGetter blocks, BlockPos pos, BlockState state) {
         return !state.isAir()
-                && !(state.getBlock() instanceof com.volatilelib.mod.core.block.GasBlock)
+                && !(state.getBlock() instanceof GasBlock)
                 && (GasDucts.kind(state) != GasDucts.NOT_A_DUCT || !GasFillable.isFillable(blocks, pos, state));
     }
 
@@ -229,8 +249,8 @@ public final class GasStore implements GasWorld {
                 x + 0.5,
                 y + 0.5,
                 z + 0.5,
-                com.volatilelib.mod.core.registry.EngineSounds.EXPLOSION.get(),
-                net.minecraft.sounds.SoundSource.BLOCKS,
+                EngineSounds.EXPLOSION.get(),
+                SoundSource.BLOCKS,
                 Math.min(1f, 0.5f + power / 16f),
                 1f);
         level.explode(
@@ -262,17 +282,15 @@ public final class GasStore implements GasWorld {
     }
 
     private static boolean isTorch(BlockState state) {
-        return state.getBlock() instanceof net.minecraft.world.level.block.TorchBlock
-                && !(state.getBlock() instanceof net.minecraft.world.level.block.RedstoneTorchBlock);
+        return state.getBlock() instanceof TorchBlock && !(state.getBlock() instanceof RedstoneTorchBlock);
     }
 
     private static boolean isFire(BlockState state) {
-        return state.is(net.minecraft.tags.BlockTags.FIRE) || state.is(EngineBlocks.GAS_FLAME.get());
+        return state.is(BlockTags.FIRE) || state.is(EngineBlocks.GAS_FLAME.get());
     }
 
     private static boolean isLit(BlockState state) {
-        return (state.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock
-                        || state.getBlock() instanceof net.minecraft.world.level.block.AbstractCandleBlock)
+        return (state.getBlock() instanceof CampfireBlock || state.getBlock() instanceof AbstractCandleBlock)
                 && state.hasProperty(BlockStateProperties.LIT)
                 && state.getValue(BlockStateProperties.LIT);
     }
@@ -286,10 +304,10 @@ public final class GasStore implements GasWorld {
             level.destroyBlock(pos, true);
         } else if (isFire(state)) {
             level.removeBlock(pos, false);
-            level.levelEvent(net.minecraft.world.level.block.LevelEvent.SOUND_EXTINGUISH_FIRE, pos, 0);
+            level.levelEvent(LevelEvent.SOUND_EXTINGUISH_FIRE, pos, 0);
         } else if (isLit(state)) {
             level.setBlock(pos, state.setValue(BlockStateProperties.LIT, false), Block.UPDATE_ALL);
-            level.levelEvent(net.minecraft.world.level.block.LevelEvent.SOUND_EXTINGUISH_FIRE, pos, 0);
+            level.levelEvent(LevelEvent.SOUND_EXTINGUISH_FIRE, pos, 0);
         }
     }
 
@@ -318,23 +336,14 @@ public final class GasStore implements GasWorld {
             }
         }
         var sound = kind == LEAK_BREEZE
-                ? com.volatilelib.mod.core.registry.EngineSounds.LEAK_BREEZE
+                ? EngineSounds.LEAK_BREEZE
                 : kind == LEAK_WIND
-                        ? com.volatilelib.mod.core.registry.EngineSounds.LEAK_WIND
-                        : kind == LEAK_HISS
-                                ? com.volatilelib.mod.core.registry.EngineSounds.LEAK_HISS
-                                : com.volatilelib.mod.core.registry.EngineSounds.LEAK_DECOMPRESSION;
+                        ? EngineSounds.LEAK_WIND
+                        : kind == LEAK_HISS ? EngineSounds.LEAK_HISS : EngineSounds.LEAK_DECOMPRESSION;
         float volume =
                 (kind == LEAK_BREEZE ? 0.25f : kind == LEAK_DECOMPRESSION ? 1f : 0.6f) * (0.7f + 0.3f * strength);
         level.playSound(
-                null,
-                x + 0.5,
-                y + 0.5,
-                z + 0.5,
-                sound.get(),
-                net.minecraft.sounds.SoundSource.AMBIENT,
-                volume,
-                0.8f + 0.3f * strength);
+                null, x + 0.5, y + 0.5, z + 0.5, sound.get(), SoundSource.AMBIENT, volume, 0.8f + 0.3f * strength);
     }
 
     @Override
@@ -346,9 +355,7 @@ public final class GasStore implements GasWorld {
     public boolean openToSky(int x, int y, int z) {
         LevelChunk chunk = chunkNow(x >> 4, z >> 4);
         return chunk != null
-                && y
-                        >= chunk.getHeight(
-                                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15)
+                && y >= chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15)
                 && !hulls.covers(x, y, z);
     }
 
@@ -374,7 +381,7 @@ public final class GasStore implements GasWorld {
         }
         long key = SectionPos.asLong(x >> 4, y >> 4, z >> 4);
         GasAir[] byLight = air.computeIfAbsent(key, k -> new GasAir[16]);
-        int light = level.getBrightness(net.minecraft.world.level.LightLayer.SKY, airPos.set(x, y, z));
+        int light = level.getBrightness(LightLayer.SKY, airPos.set(x, y, z));
         if (byLight[light] == null) {
             byLight[light] =
                     VolatileApi.climate().at(level, new BlockPos(x & ~15 | 8, y & ~15 | 8, z & ~15 | 8), light / 15f);
@@ -448,19 +455,15 @@ public final class GasStore implements GasWorld {
         LevelChunk chunk = chunkNow(x >> 4, z >> 4);
         return chunk == null
                 ? LowGround.UNKNOWN
-                : chunk.getHeight(
-                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
+                : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
     }
 
     /** Returns the multiplier of a source at this position. Doesn't check the hour or the day. */
     float strength(GasWhen when, int x, int y, int z) {
         if (!when.isHeight(y)
                 || when.needsOpenSky() && !openToSky(x, y, z)
-                || when.biomes() != com.volatilelib.mod.gas.IdList.ANY
-                        && !when.biomes()
-                                .has(
-                                        level.getBiome(airPos.set(x, y, z)),
-                                        net.minecraft.core.registries.Registries.BIOME)) {
+                || when.biomes() != IdList.ANY
+                        && !when.biomes().has(level.getBiome(airPos.set(x, y, z)), Registries.BIOME)) {
             return 0f;
         }
         // Surface sources release the gas one block above
@@ -591,7 +594,7 @@ public final class GasStore implements GasWorld {
 
     private record LossKey(int cx, int cz, int gasId, int cause) {}
 
-    private final Map<LossKey, Loss> losses = new java.util.HashMap<>();
+    private final Map<LossKey, Loss> losses = new HashMap<>();
 
     @Override
     public void dissipated(int x, int y, int z, int gasId, int volume, int cause) {
@@ -610,7 +613,7 @@ public final class GasStore implements GasWorld {
             return;
         }
         // Copied because listeners may change the gas
-        Map<LossKey, Loss> reported = new java.util.HashMap<>(losses);
+        Map<LossKey, Loss> reported = new HashMap<>(losses);
         losses.clear();
         reported.forEach((key, loss) -> {
             BlockPos pos = new BlockPos(
@@ -652,15 +655,12 @@ public final class GasStore implements GasWorld {
             return;
         }
         for (int[] box : jetBounds.values()) {
-            net.minecraft.world.phys.AABB area = new net.minecraft.world.phys.AABB(
-                            box[0], box[1], box[2], box[3] + 1, box[4] + 1, box[5] + 1)
-                    .inflate(1.0);
-            for (net.minecraft.world.entity.Entity entity : level.getEntities(
-                    (net.minecraft.world.entity.Entity) null,
+            AABB area = new AABB(box[0], box[1], box[2], box[3] + 1, box[4] + 1, box[5] + 1).inflate(1.0);
+            for (Entity entity : level.getEntities(
+                    (Entity) null,
                     area,
                     entity -> !entity.isSpectator()
-                            && !(entity instanceof net.minecraft.world.entity.player.Player player
-                                    && player.getAbilities().flying))) {
+                            && !(entity instanceof Player player && player.getAbilities().flying))) {
                 float[] feet = jets.get(entity.blockPosition().asLong());
                 float[] eyes =
                         jets.get(BlockPos.containing(entity.getEyePosition()).asLong());
@@ -718,8 +718,7 @@ public final class GasStore implements GasWorld {
         List<String> lines = new ArrayList<>();
         GasGrid.Column column = grid.columns.get(GasGrid.columnKey(cx, cz));
         long total = 0L;
-        java.util.TreeMap<Integer, java.util.TreeMap<String, Long>> bySection =
-                new java.util.TreeMap<>(java.util.Comparator.reverseOrder());
+        TreeMap<Integer, TreeMap<String, Long>> bySection = new TreeMap<>(Comparator.reverseOrder());
         int hottest = 0;
         if (column != null) {
             for (GasSection section : column.sections.values()) {
@@ -728,7 +727,7 @@ public final class GasStore implements GasWorld {
                     total += volume;
                     hottest = Math.max(hottest, section.heat[i]);
                     bySection
-                            .computeIfAbsent(section.sy, key -> new java.util.TreeMap<>())
+                            .computeIfAbsent(section.sy, key -> new TreeMap<>())
                             .merge(GasRegistry.name(section.gas[i]), volume, Long::sum);
                 }
             }
@@ -737,40 +736,39 @@ public final class GasStore implements GasWorld {
                 "chunk " + cx + "," + cz + ": total = " + total + ", hottest = " + hottest + " degrees above the air");
         bySection.forEach((sy, gases) -> lines.add("  y " + (sy << 4) + " to " + ((sy << 4) + 15) + ": " + gases));
         lines.add(String.format(
-                java.util.Locale.ROOT,
+                Locale.ROOT,
                 "air here: %.1f C, %.1f below the daily average",
                 airCelsius(x, y, z),
                 airCooledBy(x, y, z)));
         BlockPos here = new BlockPos(x, y, z);
         lines.add(String.format(
-                java.util.Locale.ROOT,
+                Locale.ROOT,
                 "temperature here: %.1f C, players feel %.1f from gas",
                 VolatileApi.celsiusAt(level, here),
                 VolatileApi.gasHeatAt(level, here)));
         lines.add(String.format(
-                java.util.Locale.ROOT,
+                Locale.ROOT,
                 "today: %.1f C from the usual, nights cool down %.1f C, rain before sunset: %s",
                 -DayClimate.dayVariation() * DayClimate.cold(level.getSeed(), level.getDayTime()),
                 DayClimate.swing(DayClimate.cold(level.getSeed(), level.getDayTime())),
                 rain().before(level.getDayTime()) ? "yes" : "no"));
         Vec3 wind = windOf(x, y, z);
         lines.add(String.format(
-                java.util.Locale.ROOT,
+                Locale.ROOT,
                 "wind here: %.1f blocks per second (x %.1f, z %.1f), %s",
                 wind.horizontalDistance(),
                 wind.x,
                 wind.z,
                 VolatileApi.wind() == null ? "no wind mod" : openToSky(x, y, z) ? "open sky" : "sheltered"));
         lines.add(String.format(
-                java.util.Locale.ROOT, "gas in this dimension took %.2f ms in the last tick", tickNanos / 1_000_000.0));
+                Locale.ROOT, "gas in this dimension took %.2f ms in the last tick", tickNanos / 1_000_000.0));
         for (GasSource source : VolatileApi.sources()) {
             GasSource today = source.kind() == GasSource.Kind.SURFACE ? today(source) : null;
             if (today != null) {
                 lines.add("tonight: " + today.gas() + ", " + today.height() + " blocks high");
             }
         }
-        lines.add("near y " + y + ": " + GasSources.nearbyGas(grid, cx, cz, y) + " / cap "
-                + com.volatilelib.mod.core.GasProperties.chunkGasCap);
+        lines.add("near y " + y + ": " + GasSources.nearbyGas(grid, cx, cz, y) + " / cap " + GasProperties.chunkGasCap);
         return lines;
     }
 
@@ -857,7 +855,7 @@ public final class GasStore implements GasWorld {
         }
     }
 
-    public void sendChunkTo(net.minecraft.server.level.ServerPlayer player, ChunkPos pos) {
+    public void sendChunkTo(ServerPlayer player, ChunkPos pos) {
         GasGrid.Column column = grid.columns.get(GasGrid.columnKey(pos.x, pos.z));
         if (column != null) {
             for (GasSection section : column.sections.values()) {

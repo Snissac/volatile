@@ -1,6 +1,7 @@
 package com.volatilelib.mod.api;
 
 import com.volatilelib.mod.gas.IdList;
+import java.util.List;
 import javax.annotation.Nullable;
 
 /**
@@ -92,8 +93,8 @@ public interface GasBehavior {
     }
 
     /** Returns the potions, damage and fire applied to entities that breathe the gas. */
-    default java.util.List<GasEffect> effects() {
-        return java.util.List.of();
+    default List<GasEffect> effects() {
+        return List.of();
     }
 
     /** Returns the world generation settings of the gas. */

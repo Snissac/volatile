@@ -1,5 +1,7 @@
 package com.volatilelib.mod.api;
 
+import java.util.Locale;
+
 /**
  * How a caged parrot reacts to a gas.
  *
@@ -125,7 +127,7 @@ public final class BirdReaction {
     public String toString() {
         return switch (kind) {
             case IGNORE -> "BirdReaction[ignore]";
-            case RESTLESS, AGITATED -> "BirdReaction[" + kind.name().toLowerCase(java.util.Locale.ROOT) + ", radius "
+            case RESTLESS, AGITATED -> "BirdReaction[" + kind.name().toLowerCase(Locale.ROOT) + ", radius "
                     + senseRadius + "]";
             case LETHAL -> "BirdReaction[lethal " + seconds + " s, radius " + senseRadius + ", panic at " + panicAt
                     + "]";

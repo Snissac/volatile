@@ -5,7 +5,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -38,19 +44,18 @@ public final class GasFillable {
             return false;
         }
         // Doors, trapdoors and gates stop gas when closed
-        if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
-                || state.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock
-                || state.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock) {
-            return state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)
-                    && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN);
+        if (state.getBlock() instanceof DoorBlock
+                || state.getBlock() instanceof TrapDoorBlock
+                || state.getBlock() instanceof FenceGateBlock) {
+            return state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN);
         }
         Boolean thin = THIN_CACHE.get(state);
         if (thin == null) {
             VoxelShape shape = state.getCollisionShape(level, pos);
             // Connected panes and bars stop gas even though they are thin. Fences have gaps, and ladders would block
             // the shaft
-            boolean wall = !(state.getBlock() instanceof net.minecraft.world.level.block.FenceBlock)
-                    && !(state.getBlock() instanceof net.minecraft.world.level.block.LadderBlock)
+            boolean wall = !(state.getBlock() instanceof FenceBlock)
+                    && !(state.getBlock() instanceof LadderBlock)
                     && spansWholeFace(shape);
             thin = !wall && occupiedVolume(shape) < MAX_FILLABLE_VOLUME;
             THIN_CACHE.put(state, thin);

@@ -8,6 +8,7 @@ import com.volatilelib.mod.gas.BlockText;
 import com.volatilelib.mod.gas.IdList;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.DoubleSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -101,7 +102,7 @@ final class GasRuleJson extends JsonFields {
                         "days"));
         GasSource source = null;
         for (GasSource.Kind kind : GasSource.Kind.values()) {
-            String key = kind.name().toLowerCase(java.util.Locale.ROOT);
+            String key = kind.name().toLowerCase(Locale.ROOT);
             if (!json.has(key)) {
                 continue;
             }

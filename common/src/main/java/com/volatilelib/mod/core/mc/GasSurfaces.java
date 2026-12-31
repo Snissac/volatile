@@ -9,6 +9,7 @@ import com.volatilelib.mod.core.sim.GasWorld;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -110,8 +111,8 @@ final class GasSurfaces {
         ChunkPos pos = chunk.getPos();
         int x = pos.getMinBlockX() + fx;
         int z = pos.getMinBlockZ() + fz;
-        for (GasSource known : GasSources.of(
-                GasSource.Kind.SURFACE, chunk.getBlockState(new net.minecraft.core.BlockPos(x, surface, z)))) {
+        for (GasSource known :
+                GasSources.of(GasSource.Kind.SURFACE, chunk.getBlockState(new BlockPos(x, surface, z)))) {
             GasSource source = active.get(known);
             if (source == null) {
                 continue;

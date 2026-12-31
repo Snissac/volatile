@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -168,7 +169,7 @@ public final class VolatileApi {
 
     /** Replaces the climate. The last call wins. */
     public static void useClimate(GasClimate newClimate) {
-        climate = java.util.Objects.requireNonNull(newClimate);
+        climate = Objects.requireNonNull(newClimate);
     }
 
     /** Returns the climate in use. */
@@ -231,7 +232,7 @@ public final class VolatileApi {
 
     /** Registers a local heat for {@link #celsiusAt}. It doesn't affect the simulation. */
     public static void addLocalHeat(LocalHeat heat) {
-        LOCAL_HEAT.add(java.util.Objects.requireNonNull(heat));
+        LOCAL_HEAT.add(Objects.requireNonNull(heat));
     }
 
     /** Returns all registered gases, ordered by id. Empty until the registry closes. */

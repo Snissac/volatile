@@ -1,6 +1,9 @@
 package com.volatilelib.mod.api;
 
 import com.volatilelib.mod.gas.IdList;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -145,7 +148,7 @@ public final class GasType implements GasBehavior {
     }
 
     @Override
-    public java.util.List<GasEffect> effects() {
+    public List<GasEffect> effects() {
         return values.effects;
     }
 
@@ -248,7 +251,7 @@ public final class GasType implements GasBehavior {
         private float smotherRatio = -1f;
 
         /** Never modified in place, since copies of the builder share it. */
-        private java.util.List<GasEffect> effects = java.util.List.of();
+        private List<GasEffect> effects = List.of();
 
         private IdList entities = IdList.ANY;
 
@@ -320,8 +323,8 @@ public final class GasType implements GasBehavior {
             return this;
         }
 
-        Builder effects(java.util.List<GasEffect> effects) {
-            this.effects = java.util.List.copyOf(effects);
+        Builder effects(List<GasEffect> effects) {
+            this.effects = List.copyOf(effects);
             return this;
         }
 
@@ -451,7 +454,7 @@ public final class GasType implements GasBehavior {
 
         /** Adds an effect on entities that breathe the gas. */
         public Builder effect(GasEffect effect) {
-            java.util.List<GasEffect> more = new java.util.ArrayList<>(effects);
+            List<GasEffect> more = new ArrayList<>(effects);
             more.add(effect);
             return effects(more);
         }
@@ -469,13 +472,13 @@ public final class GasType implements GasBehavior {
 
         /** Sets the world generation settings. */
         public Builder pockets(GasPockets pockets) {
-            this.pockets = java.util.Objects.requireNonNull(pockets);
+            this.pockets = Objects.requireNonNull(pockets);
             return this;
         }
 
         /** Sets how a caged parrot reacts to the gas. */
         public Builder bird(BirdReaction reaction) {
-            this.birdReaction = java.util.Objects.requireNonNull(reaction);
+            this.birdReaction = Objects.requireNonNull(reaction);
             return this;
         }
 
