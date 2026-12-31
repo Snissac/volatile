@@ -6,6 +6,7 @@ pressure and burn. Add your own with Java, KubeJS or simple files.
 - **Download:** [CurseForge](https://www.curseforge.com/minecraft/mc-mods/volatile-api)
 - **Making gases with datapacks and KubeJS:** [Wiki](https://github.com/Snissac/volatile/wiki)
 - **Bugs and suggestions:** [Issues](https://github.com/Snissac/volatile/issues)
+- **Questions:** [Discord](https://discord.gg/g5FHyEmJHe)
 
 ## Using it in your mod
 
