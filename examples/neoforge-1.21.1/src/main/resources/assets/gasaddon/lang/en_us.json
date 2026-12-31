@@ -1,0 +1,5 @@
+{
+  "item.gasaddon.gas_detector": "Gas Detector",
+  "item.gasaddon.gas_detector.found": "%s: %s%% of the block, %s blocks away",
+  "item.gasaddon.gas_detector.none": "No flammable gas nearby"
+}

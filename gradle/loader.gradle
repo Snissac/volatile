@@ -1,0 +1,103 @@
+// Build logic shared by the loader projects. Applied after the plugin of the loader.
+apply plugin: 'maven-publish'
+
+def root = file("$projectDir/..")
+
+version = mod_version
+group = mod_group_id
+
+java {
+    withSourcesJar()
+}
+
+sourceSets {
+    main {
+        java { srcDir "$root/common/src/main/java" }
+        resources { srcDir "$root/common/src/main/resources" }
+    }
+    test.java { srcDir "$root/common/src/test/java" }
+}
+
+repositories {
+    maven {
+        url = 'https://maven.createmod.net'
+        content { includeGroup('com.simibubi.create') }
+    }
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    ['forge_version_range', 'loader_version_range', 'neoforge_version_range'].each {
+        if (project.hasProperty(it)) {
+            replaceProperties[it] = project.property(it)
+        }
+    }
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    from "$root/LICENSE"
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_id,
+                'Specification-Vendor'  : mod_authors,
+                'Specification-Version' : '1',
+                'Implementation-Title'  : mod_name,
+                'Implementation-Version': mod_version,
+                'Implementation-Vendor' : mod_authors
+        ])
+    }
+}
+
+// "gradlew publish" writes the jars to mcmodsrepo, for testing in other mods
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifactId = base.archivesName.get()
+            artifact jar
+            artifact sourcesJar
+        }
+    }
+    repositories {
+        maven { url = uri("$projectDir/mcmodsrepo") }
+    }
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    // The gas registry can only be closed once per JVM
+    forkEvery = 1
+    testLogging {
+        events 'failed'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
+
+tasks.register('benchmark', JavaExec) {
+    description = 'Measures the simulation without the game. See GasSimBenchmark.'
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.volatilelib.mod.core.sim.GasSimBenchmark'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('javadoc', Javadoc).configure {
+    options.encoding = 'UTF-8'
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+}

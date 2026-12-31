@@ -1,0 +1,62 @@
+// Example addon for NeoForge 1.21.1. Run it with "gradlew :examples:neoforge-1.21.1:runClient".
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+base {
+    archivesName = 'gasaddon-neoforge'
+}
+
+version = '1.0.0'
+group = 'com.example.gasaddon'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+// Uses the library of this repository. In your own project, remove these two lines and the volatile_lib block below
+evaluationDependsOn(':neoforge-1.21.1')
+def volatileLib = project(':neoforge-1.21.1')
+
+neoForge {
+    version = volatileLib.neoforge_version
+
+    runs {
+        configureEach {
+            gameDirectory = project.file(project.findProperty('runDir') ?: 'run')
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        gasaddon {
+            sourceSet sourceSets.main
+        }
+        volatile_lib {
+            sourceSet volatileLib.sourceSets.main
+        }
+    }
+}
+
+repositories {
+    maven {
+        url = 'https://cursemaven.com'
+        content { includeGroup('curse.maven') }
+    }
+}
+
+dependencies {
+    compileOnly volatileLib.sourceSets.main.output
+    // In your own project, use this instead. See the README for the file id
+    // implementation 'curse.maven:volatile-1906816:<file id>'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

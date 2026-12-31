@@ -1,0 +1,16 @@
+name: Suggestion
+description: A new feature, or something missing in the API
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want to do
+      description: The mod or pack you are making, and what isn't possible today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: Optional. An example of the code or file you would like to write.

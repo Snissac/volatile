@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="gasaddon"
+version="1.0.0"
+displayName="Gas Addon"
+description="Example addon for Volatile."
+
+[[dependencies.gasaddon]]
+    modId="volatile_lib"
+    mandatory=true
+    versionRange="[1.1.0,)"
+    ordering="AFTER"
+    side="BOTH"

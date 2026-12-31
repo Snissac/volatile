@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what happened and what you expected.
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Loader
+      options:
+        - Forge 1.20.1
+        - NeoForge 1.21.1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Volatile version
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: Does it still happen with only Volatile and the mod that adds the gas?
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach `logs/latest.log`, or the crash report if the game closed.

@@ -1,0 +1,25 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+    plugins {
+        id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+        id 'net.neoforged.moddev' version '2.0.78'
+        id 'com.diffplug.spotless' version '7.0.2'
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
+rootProject.name = 'volatile'
+
+include 'forge-1.20.1'
+include 'neoforge-1.21.1'
+
+// Addons that use the library
+include 'examples:forge-1.20.1'
+include 'examples:neoforge-1.21.1'

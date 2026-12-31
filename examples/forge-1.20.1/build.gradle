@@ -1,0 +1,65 @@
+// Example addon for Forge 1.20.1. Run it with "gradlew :examples:forge-1.20.1:runClient".
+plugins {
+    id 'net.minecraftforge.gradle'
+}
+
+base {
+    archivesName = 'gasaddon-forge'
+}
+
+version = '1.0.0'
+group = 'com.example.gasaddon'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+// Uses the library of this repository. In your own project, remove these two lines and the volatile_lib block below
+evaluationDependsOn(':forge-1.20.1')
+def volatileLib = project(':forge-1.20.1')
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+
+    runs {
+        configureEach {
+            workingDirectory project.file(project.findProperty('runDir') ?: 'run')
+
+            mods {
+                gasaddon {
+                    source sourceSets.main
+                }
+                volatile_lib {
+                    source volatileLib.sourceSets.main
+                }
+            }
+        }
+        client {}
+        server {
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    maven {
+        url = 'https://cursemaven.com'
+        content { includeGroup('curse.maven') }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:1.20.1-${volatileLib.forge_version}"
+
+    compileOnly volatileLib.sourceSets.main.output
+    // In your own project, use this instead. See the README for the file id
+    // implementation fg.deobf('curse.maven:volatile-1906816:<file id>')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar).configure {
+    finalizedBy 'reobfJar'
+}

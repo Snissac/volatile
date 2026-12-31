@@ -1,0 +1,92 @@
+package com.volatilelib.mod.core.mc;
+
+import com.volatilelib.mod.core.block.GasBlock;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * Checks whether gas can share the cell with a block, such as signs, flowers, fences and open doors.
+ *
+ * <p>The collision shape has to fill less than half of the block, so slabs, farmland and chests stop gas.
+ */
+public final class GasFillable {
+    private static final double MAX_FILLABLE_VOLUME = 0.5;
+
+    /**
+     * Cached by state, since offsets don't change the volume. Concurrent because world generation is multithreaded.
+     */
+    private static final Map<BlockState, Boolean> THIN_CACHE = new ConcurrentHashMap<>();
+
+    private GasFillable() {}
+
+    public static boolean isFillable(BlockGetter level, BlockPos pos, BlockState state) {
+        if (state.isAir()) {
+            return true;
+        }
+        if (state.getBlock() instanceof GasBlock) {
+            return false;
+        }
+        // Gas can't enter fluids
+        if (!state.getFluidState().isEmpty()) {
+            return false;
+        }
+        if (state.isCollisionShapeFullBlock(level, pos)) {
+            return false;
+        }
+        // Doors, trapdoors and gates stop gas when closed
+        if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+                || state.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || state.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock) {
+            return state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)
+                    && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN);
+        }
+        Boolean thin = THIN_CACHE.get(state);
+        if (thin == null) {
+            VoxelShape shape = state.getCollisionShape(level, pos);
+            // Connected panes and bars stop gas even though they are thin. Fences have gaps, and ladders would block
+            // the shaft
+            boolean wall = !(state.getBlock() instanceof net.minecraft.world.level.block.FenceBlock)
+                    && !(state.getBlock() instanceof net.minecraft.world.level.block.LadderBlock)
+                    && spansWholeFace(shape);
+            thin = !wall && occupiedVolume(shape) < MAX_FILLABLE_VOLUME;
+            THIN_CACHE.put(state, thin);
+        }
+        return thin;
+    }
+
+    private static boolean spansWholeFace(VoxelShape shape) {
+        double[] bounds = {1.0, 0.0, 1.0, 0.0};
+        boolean[] any = {false};
+        shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> {
+            if (Math.max(y1, 0.0) <= 0.01 && Math.min(y2, 1.0) >= 0.99) {
+                any[0] = true;
+                bounds[0] = Math.min(bounds[0], Math.max(x1, 0.0));
+                bounds[1] = Math.max(bounds[1], Math.min(x2, 1.0));
+                bounds[2] = Math.min(bounds[2], Math.max(z1, 0.0));
+                bounds[3] = Math.max(bounds[3], Math.min(z2, 1.0));
+            }
+        });
+        return any[0] && (bounds[0] <= 0.01 && bounds[1] >= 0.99 || bounds[2] <= 0.01 && bounds[3] >= 0.99);
+    }
+
+    /**
+     * Returns the share of the block filled by the shape. Parts outside the block are ignored, such as the top of
+     * fences.
+     */
+    private static double occupiedVolume(VoxelShape shape) {
+        double[] volume = {0.0};
+        shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> {
+            double dx = Math.min(x2, 1.0) - Math.max(x1, 0.0);
+            double dy = Math.min(y2, 1.0) - Math.max(y1, 0.0);
+            double dz = Math.min(z2, 1.0) - Math.max(z1, 0.0);
+            if (dx > 0 && dy > 0 && dz > 0) {
+                volume[0] += dx * dy * dz;
+            }
+        });
+        return volume[0];
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "itemGroup.volatile_lib": "Volatile",
+  "death.attack.volatile_lib.asphyxiation": "%1$s suffocated in gas",
+  "death.attack.volatile_lib.asphyxiation.player": "%1$s suffocated in gas while fighting %2$s",
+  "subtitles.volatile_lib.gas.leak.breeze": "Gas escaping softly",
+  "subtitles.volatile_lib.gas.leak.wind": "Gas rushing out",
+  "subtitles.volatile_lib.gas.leak.hiss": "Gas hissing",
+  "subtitles.volatile_lib.gas.leak.decompression": "Violent decompression",
+  "subtitles.volatile_lib.gas.explosion": "Gas explodes",
+  "message.volatile_lib.gas_file": "Gas file {2}: {3}",
+  "message.volatile_lib.gases_differ": "These gases are different on this server: %s. Copy the server's config/volatile_lib/gases folder and restart the game.",
+  "item.volatile_lib.gas_canister": "%s Canister"
+}

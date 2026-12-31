@@ -1,0 +1,30 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+run-data
+# Minecraft log written by the unit tests
+logs
+
+# Files from Forge MDK
+forge*changelog.txt
+# Written by gradle publish
+mcmodsrepo

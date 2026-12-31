@@ -1,0 +1,69 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+base {
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+apply from: '../gradle/loader.gradle'
+
+neoForge {
+    version = neoforge_version
+
+    runs {
+        configureEach {
+            // -PrunDir=folder: use another folder, to run a server and a client at the same time
+            gameDirectory = project.file(project.findProperty('runDir') ?: 'run')
+        }
+        client {
+            client()
+            if (project.hasProperty('joinServer')) {
+                programArguments.addAll('--quickPlayMultiplayer', project.findProperty('joinServer').toString())
+            }
+            // -PopenWorld=folder: open a world of run/saves
+            if (project.hasProperty('openWorld')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.findProperty('openWorld').toString())
+            }
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+
+    // Tests use game classes, such as NBT and blocks
+    addModdingDependenciesTo(sourceSets.test)
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://maven.ryanhcode.dev/releases' }
+        }
+        filter { includeGroup('dev.ryanhcode.sable-companion') }
+    }
+}
+
+dependencies {
+    compileOnly "dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}"
+    compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    // Renamed in 1.21
+    filesMatching('data/*/tags/blocks/**') {
+        path = path.replace('/tags/blocks/', '/tags/block/')
+    }
+    includeEmptyDirs = false
+}

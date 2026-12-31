@@ -1,0 +1,6 @@
+{
+  "gas": "gasaddon:swamp_gas",
+  "blocks": "minecraft:cobblestone",
+  "seconds": 30,
+  "becomes": "minecraft:mossy_cobblestone"
+}
